@@ -119,11 +119,18 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
+const EXP_GROUPS = {
+  "၁။ ကုန်ပစ္စည်းဝယ်ယူခ (COGS)": ["ကုန်စိမ်း/ကုန်ခြောက် (ဆန်၊ ဆီ၊ ဆား…)", "မုန့်နဲ့ အအေး", "ပြန်လည်ဖြည့်တင်း (Restocking)"],
+  "၂။ ဆိုင်လည်ပတ်စရိတ် (Opex)": ["ဆိုင်ခန်းငှားခ", "မီး / ရေ / ဖုန်းဘေ", "ဝန်ထမ်းစရိတ်"],
+  "၃။ အထွေထွေ (Misc & Setup)": ["ဆိုင်ပြင်ဆင်မှု / စင် / ဗီရို", "ထုပ်ပိုးပစ္စည်း", "ဆုံးရှုံးမှု / ပြုပြင်ထိန်းသိမ်း"]
+};
+const COGS_KEY = Object.keys(EXP_GROUPS)[0];
+const groupOf = c => Object.keys(EXP_GROUPS).find(g => EXP_GROUPS[g].includes(c)) || "အခြား (အရင်မှတ်တမ်း)";
 const CATS = {
   income: ["Dine-in", "Takeaway", "Delivery", "Other income"],
-  expense: ["Ingredients", "Salary", "Rent", "Utilities", "Marketing", "Maintenance", "Other expense"]
+  expense: Object.values(EXP_GROUPS).flat()
 };
-const COLORS = ["#c8372d","#e8a317","#5b6b68","#7a4fa3","#2f6fb3","#d9742b","#8a9a5b"];
+const COLORS = ["#c8372d","#e8a317","#5b6b68","#7a4fa3","#2f6fb3","#d9742b","#8a9a5b","#2a9d8f","#b5838d"];
 const ks = n => Math.round(n).toLocaleString("en-US") + " Ks";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (icon, title) => Swal.fire({toast:true, position:"top-end", icon, title, showConfirmButton:false, timer:2200});
@@ -208,12 +215,13 @@ const group = (arr, t) => { const o = {}; arr.filter(r => r.type === t).forEach(
 function render(y, m){
   const inc = sum(rows,"income"), exp = sum(rows,"expense"), net = inc - exp;
   const margin = inc ? (net/inc*100).toFixed(1) : "0.0";
+  const cogs = rows.filter(r => r.type==="expense" && groupOf(r.category)===COGS_KEY).reduce((s,r) => s + Number(r.amount), 0);
   const kpi = (t, v, sub, c) => `<div class="kpi" style="--c:${c}"><small>${t}</small><span class="big">${v}</span><em>${sub}</em></div>`;
   $("kpis").innerHTML =
     kpi("Revenue", ks(inc), rows.filter(r=>r.type==="income").length+" entries", "var(--jade)") +
     kpi("Expenses", ks(exp), rows.filter(r=>r.type==="expense").length+" entries", "var(--chili)") +
     kpi(net >= 0 ? "Net profit" : "Net loss", ks(net), "Margin "+margin+"%", net >= 0 ? "var(--gold)" : "var(--chili)") +
-    kpi("Food cost", inc ? ((group(rows,"expense").Ingredients||0)/inc*100).toFixed(1)+"%" : "—", "Ingredients ÷ revenue", "var(--ink)");
+    kpi("Gross profit", ks(inc - cogs), "COGS " + (inc ? (cogs/inc*100).toFixed(1) : "0.0") + "% of revenue", "var(--ink)");
 
   // pipe
   const eg = group(rows,"expense"), names = Object.keys(eg);
@@ -245,9 +253,14 @@ function render(y, m){
   // P&L statement
   const ig = group(rows,"income");
   const line = (a, cls) => Object.entries(a).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="n ${cls}">${ks(v)}</td></tr>`).join("");
-  $("pl").innerHTML = `<tr><th>Revenue</th><th class="n">${ks(inc)}</th></tr>${line(ig,"inc")}
-    <tr><th>Expenses</th><th class="n">${ks(exp)}</th></tr>${line(eg,"exp")}
-    <tr><th>${net>=0?"Net profit":"Net loss"}</th><th class="n ${net>=0?"inc":"exp"}">${ks(net)}</th></tr>`;
+  const byG = {};
+  Object.entries(eg).forEach(([k, v]) => { (byG[groupOf(k)] ??= {})[k] = v; });
+  const gSec = g => byG[g] ? `<tr><th>${esc(g)}</th><th class="n">${ks(Object.values(byG[g]).reduce((s,v)=>s+v,0))}</th></tr>${line(byG[g],"exp")}` : "";
+  $("pl").innerHTML = `<tr><th>Revenue</th><th class="n">${ks(inc)}</th></tr>${line(ig,"inc")}` +
+    gSec(COGS_KEY) +
+    `<tr><th>Gross profit</th><th class="n ${inc-cogs>=0?"inc":"exp"}">${ks(inc-cogs)}</th></tr>` +
+    Object.keys(byG).filter(g => g !== COGS_KEY).map(gSec).join("") +
+    `<tr><th>${net>=0?"Net profit":"Net loss"}</th><th class="n ${net>=0?"inc":"exp"}">${ks(net)}</th></tr>`;
 
   renderTable();
 }
