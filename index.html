@@ -176,7 +176,7 @@ sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") show("vLogin"); });
 async function openApp(session){
   const { data, error } = await sb.from("staff").select("role").eq("user_id", session.user.id).maybeSingle();
   if (error || !data){
-    await Swal.fire({icon:"warning", title:"ခွင့်ပြုချက် မရှိပါ", text:"Admin ကို ဆက်သွယ်ပြီး account ကို ခွင့်ပြုခိုင်းပါ။", confirmButtonColor:"#0e7c66"});
+    await Swal.fire({icon:"warning", title:"ခွင့်ပြုချက် မရှိပါ", html: (error ? "Database error: <b>" + esc(error.message) + "</b>" : "Admin ကို ဆက်သွယ်ပြီး account ကို ခွင့်ပြုခိုင်းပါ။") + "<br><small>" + esc(session.user.email) + "</small>", confirmButtonColor:"#0e7c66"});
     await sb.auth.signOut(); return route();
   }
   role = data.role;
