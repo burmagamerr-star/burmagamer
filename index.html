@@ -108,7 +108,7 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
       <div class="row">
         <div><label>Date</label><input type="date" id="fDate"></div>
         <div><label>Type</label><select id="fType"><option value="income">ဝင်ငွေ</option><option value="expense">ထွက်ငွေ</option></select></div>
-        <div style="grid-column:1/-1"><label>Category</label><select id="fCat"></select></div>
+        <div style="grid-column:1/-1"><label>Category</label><select id="fCat"></select><small id="catHint" style="display:block;margin-top:.3rem;color:var(--mute)"></small></div>
         <div><label>Amount (Ks)</label><input type="number" id="fAmt" min="1"></div>
       </div>
       <div class="row"><div><label>Voucher / Invoice no.</label><input id="fRef"></div><div><label>Note</label><input id="fNote"></div></div>
@@ -137,12 +137,26 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const EXP_GROUPS = {
-  "၁။ ကုန်ပစ္စည်းဝယ်ယူခ (COGS)": ["ကုန်စိမ်း/ကုန်ခြောက် (ဆန်၊ ဆီ၊ ဆား…)", "မုန့်နဲ့ အအေး", "ပြန်လည်ဖြည့်တင်း (Restocking)"],
-  "၂။ ဆိုင်လည်ပတ်စရိတ် (Opex)": ["ဆိုင်ခန်းငှားခ", "မီး / ရေ / ဖုန်းဘေ", "ဝန်ထမ်းစရိတ်"],
-  "၃။ အထွေထွေ (Misc & Setup)": ["ဆိုင်ပြင်ဆင်မှု / စင် / ဗီရို", "ထုပ်ပိုးပစ္စည်း", "ဆုံးရှုံးမှု / ပြုပြင်ထိန်းသိမ်း"]
+  "၁။ ကုန်ပစ္စည်းဝယ်ယူခ (Inventory / Cost of Goods)": ["အဓိက ကုန်ပစ္စည်းများ", "မုန့်နဲ့ အအေး", "ပြန်လည်ဖြည့်တင်းမှု (Restocking)"],
+  "၂။ ဆိုင်လည်ပတ်မှု ကုန်ကျစရိတ် (Operating Expenses)": ["ဆိုင်ခန်းငှားခ / နေရာထိုင်ခင်း", "လျှပ်စစ်မီး၊ ရေနဲ့ ဖုန်းဘေ", "ဝန်ထမ်းစရိတ်"],
+  "၃။ အထွေထွေနှင့် အခြားကုန်ကျစရိတ်များ (Misc & Setup Costs)": ["ဆိုင်ပြင်ဆင်မှုနဲ့ စင်/ဗီရိုများ", "ထုပ်ပိုးပစ္စည်းများ", "ဆုံးရှုံးမှုနှင့် ပြုပြင်ထိန်းသိမ်းမှု"]
+};
+const CAT_DESC = {
+  "အဓိက ကုန်ပစ္စည်းများ": "ဆန်၊ ဆီ၊ ဆား စတဲ့ စားသောက်ကုန်နဲ့ ကုန်ခြောက်ပစ္စည်းတွေအတွက် ကုန်ကျငွေ။",
+  "မုန့်နဲ့ အအေး": "မုန့်ပဲသရေစာ၊ အအေးနဲ့ အခြားလက်လီပစ္စည်းတွေအတွက် ဝယ်ယူရင်းနှီးငွေ။",
+  "ပြန်လည်ဖြည့်တင်းမှု (Restocking)": "ရောင်းအားအလိုက် ပစ္စည်းပြတ်လပ်မှုမရှိအောင် ပြန်ဝယ်ရတဲ့ ကုန်ကျငွေ။",
+  "ဆိုင်ခန်းငှားခ / နေရာထိုင်ခင်း": "ဆိုင်ဖွင့်ထားတဲ့ နေရာအတွက် ကုန်ကျစရိတ် (ကိုယ်ပိုင်နေရာမဟုတ်ပါက)။",
+  "လျှပ်စစ်မီး၊ ရေနဲ့ ဖုန်းဘေ": "ဆိုင်မီးလင်းရေး၊ ရေခဲသေတ္တာ/အအေးခန်း မီးဖိုးနဲ့ ဖုန်းဘေလ်စတဲ့ လစဉ်သုံးစရိတ်များ။",
+  "ဝန်ထမ်းစရိတ်": "ဆိုင်အကူ/ဝန်ထမ်း ငှားရမ်းပါက ပေးရတဲ့ လစာ သို့မဟုတ် နေ့စားခ။",
+  "ဆိုင်ပြင်ဆင်မှုနဲ့ စင်/ဗီရိုများ": "ဆိုင်စဖွင့်ချိန်မှာ ပစ္စည်းတင်ဖို့ စင်တွေ၊ ဗီရိုတွေနဲ့ ဆိုင်အပြင်အဆင်အတွက် ကုန်ကျငွေ။",
+  "ထုပ်ပိုးပစ္စည်းများ": "ကြွပ်ကြွပ်အိတ်၊ စက္ကူ၊ ဖော့ဘူး စတဲ့ ဝယ်သူကို ထည့်ပေးရတဲ့ ပစ္စည်းများ။",
+  "ဆုံးရှုံးမှုနှင့် ပြုပြင်ထိန်းသိမ်းမှု": "သက်တမ်းလွန်ပစ္စည်း၊ ပျက်စီးဆုံးရှုံးမှုနဲ့ စာရင်းမကိုက်မှုကြောင့် ဖြစ်နိုင်တဲ့ ကုန်ကျစရိတ်များ။"
 };
 const COGS_KEY = Object.keys(EXP_GROUPS)[0];
-const groupOf = c => Object.keys(EXP_GROUPS).find(g => EXP_GROUPS[g].includes(c)) || "အခြား (အရင်မှတ်တမ်း)";
+// အရင်သုံးခဲ့တဲ့ category နာမည်ဟောင်းတွေကို မှတ်တမ်းဟောင်းထဲမှာ အုပ်စုမှန်ထဲ ဆက်ထည့်ပေးမယ်
+const LEGACY = {"ကုန်စိမ်း/ကုန်ခြောက် (ဆန်၊ ဆီ၊ ဆား…)":0, "ပြန်လည်ဖြည့်တင်း (Restocking)":0, "ဆိုင်ခန်းငှားခ":1, "မီး / ရေ / ဖုန်းဘေ":1,
+  "ဆိုင်ပြင်ဆင်မှု / စင် / ဗီရို":2, "ထုပ်ပိုးပစ္စည်း":2, "ဆုံးရှုံးမှု / ပြုပြင်ထိန်းသိမ်း":2};
+const groupOf = c => Object.keys(EXP_GROUPS).find(g => EXP_GROUPS[g].includes(c)) || Object.keys(EXP_GROUPS)[LEGACY[c]] || "အခြား (အရင်မှတ်တမ်း)";
 const CATS = {
   income: ["Dine-in", "Takeaway", "Delivery", "Other income"],
   expense: Object.values(EXP_GROUPS).flat()
@@ -220,6 +234,8 @@ function fillCats(){
   $("fCat").innerHTML = $("fType").value === "income"
     ? `<optgroup label="ဝင်ငွေ">${CATS.income.map(opt).join("")}</optgroup>`
     : Object.entries(EXP_GROUPS).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(opt).join("")}</optgroup>`).join("");
+  const hint = () => { $("catHint").textContent = CAT_DESC[$("fCat").value] || ""; };
+  $("fCat").onchange = hint; hint();
 }
 $("fType").onchange = fillCats;
 $("month").onchange = () => { catFilter = null; load(); };
