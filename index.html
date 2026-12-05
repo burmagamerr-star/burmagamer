@@ -112,7 +112,7 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
     <div class="card" id="formCard"><h2>ဒေတာ ထည့်ရန် (Admin)</h2>
       <div class="row">
         <div><label>Date</label><input type="date" id="fDate"></div>
-        <div><label>Type</label><select id="fType"><option value="income">ဝင်ငွေ (Revenue)</option><option value="expense">ထွက်ငွေ (ကုန်ကျစရိတ်)</option></select></div>
+        <div><label>Type (အလိုအလျောက်)</label><select id="fType" disabled><option value="income">ဝင်ငွေ (Revenue)</option><option value="expense">ထွက်ငွေ (ကုန်ကျစရိတ်)</option></select></div>
         <div style="grid-column:1/-1"><label>Category</label><select id="fCat"></select><small id="catHint" style="display:block;margin-top:.3rem;color:var(--mute)"></small></div>
         <div><label>Amount (Ks)</label><input type="number" id="fAmt" min="1"></div>
       </div>
@@ -240,10 +240,14 @@ async function openApp(session){
 }
 function fillCats(){
   const opt = c => `<option>${esc(c)}</option>`;
-  const G = $("fType").value === "income" ? INCOME_GROUPS : EXP_GROUPS;
-  $("fCat").innerHTML = Object.entries(G).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(opt).join("")}</optgroup>`).join("");
-  const hint = () => { $("catHint").textContent = "ဒီအမျိုးအစားမှာ category " + $("fCat").options.length + " ခု ရှိပါတယ်။ " + (CAT_DESC[$("fCat").value] || ""); };
-  $("fCat").onchange = hint; hint();
+  const grp = (G, tag) => Object.entries(G).map(([g, list]) => `<optgroup label="${tag} ${esc(g)}">${list.map(opt).join("")}</optgroup>`).join("");
+  $("fCat").innerHTML = grp(INCOME_GROUPS, "💰 ဝင်ငွေ ·") + grp(EXP_GROUPS, "🧾 ထွက်ငွေ ·");
+  const sync = () => {
+    const c = $("fCat").value;
+    $("fType").value = CATS.income.includes(c) ? "income" : "expense";
+    $("catHint").textContent = ($("fType").value === "income" ? "ဝင်ငွေ" : "ထွက်ငွေ") + " · " + (CAT_DESC[c] || "");
+  };
+  $("fCat").onchange = sync; sync();
 }
 $("fType").onchange = fillCats;
 $("month").onchange = () => { catFilter = null; load(); };
