@@ -107,7 +107,7 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
     <div class="card" id="formCard"><h2>ဒေတာ ထည့်ရန် (Admin)</h2>
       <div class="row">
         <div><label>Date</label><input type="date" id="fDate"></div>
-        <div><label>Type</label><select id="fType"><option value="income">ဝင်ငွေ</option><option value="expense">ထွက်ငွေ</option></select></div>
+        <div><label>Type</label><select id="fType"><option value="income">ဝင်ငွေ (Revenue)</option><option value="expense">ထွက်ငွေ (ကုန်ကျစရိတ်)</option></select></div>
         <div style="grid-column:1/-1"><label>Category</label><select id="fCat"></select><small id="catHint" style="display:block;margin-top:.3rem;color:var(--mute)"></small></div>
         <div><label>Amount (Ks)</label><input type="number" id="fAmt" min="1"></div>
       </div>
@@ -157,8 +157,12 @@ const COGS_KEY = Object.keys(EXP_GROUPS)[0];
 const LEGACY = {"ကုန်စိမ်း/ကုန်ခြောက် (ဆန်၊ ဆီ၊ ဆား…)":0, "ပြန်လည်ဖြည့်တင်း (Restocking)":0, "ဆိုင်ခန်းငှားခ":1, "မီး / ရေ / ဖုန်းဘေ":1,
   "ဆိုင်ပြင်ဆင်မှု / စင် / ဗီရို":2, "ထုပ်ပိုးပစ္စည်း":2, "ဆုံးရှုံးမှု / ပြုပြင်ထိန်းသိမ်း":2};
 const groupOf = c => Object.keys(EXP_GROUPS).find(g => EXP_GROUPS[g].includes(c)) || Object.keys(EXP_GROUPS)[LEGACY[c]] || "အခြား (အရင်မှတ်တမ်း)";
+const INCOME_GROUPS = {
+  "ရောင်းရငွေ (Sales)": ["Dine-in", "Takeaway", "Delivery", "ကုန်စိမ်း/ကုန်ခြောက် ရောင်းရငွေ", "မုန့်နဲ့ အအေး ရောင်းရငွေ"],
+  "အခြားဝင်ငွေ (Other income)": ["ဆိုင်ခန်းပြန်ငှားခ", "ပစ္စည်းအဟောင်း ရောင်းရငွေ", "အတိုးရငွေ", "Other income"]
+};
 const CATS = {
-  income: ["Dine-in", "Takeaway", "Delivery", "Other income"],
+  income: Object.values(INCOME_GROUPS).flat(),
   expense: Object.values(EXP_GROUPS).flat()
 };
 const COLORS = ["#c8372d","#e8a317","#5b6b68","#7a4fa3","#2f6fb3","#d9742b","#8a9a5b","#2a9d8f","#b5838d"];
@@ -231,10 +235,9 @@ async function openApp(session){
 }
 function fillCats(){
   const opt = c => `<option>${esc(c)}</option>`;
-  $("fCat").innerHTML = $("fType").value === "income"
-    ? `<optgroup label="ဝင်ငွေ">${CATS.income.map(opt).join("")}</optgroup>`
-    : Object.entries(EXP_GROUPS).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(opt).join("")}</optgroup>`).join("");
-  const hint = () => { $("catHint").textContent = CAT_DESC[$("fCat").value] || ""; };
+  const G = $("fType").value === "income" ? INCOME_GROUPS : EXP_GROUPS;
+  $("fCat").innerHTML = Object.entries(G).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(opt).join("")}</optgroup>`).join("");
+  const hint = () => { $("catHint").textContent = "ဒီအမျိုးအစားမှာ category " + $("fCat").options.length + " ခု ရှိပါတယ်။ " + (CAT_DESC[$("fCat").value] || ""); };
   $("fCat").onchange = hint; hint();
 }
 $("fType").onchange = fillCats;
