@@ -83,6 +83,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .catrow:hover{background:var(--bg)} .catrow b{font-weight:600} .catrow small{display:block;color:var(--mute);font-size:.8rem}
 .catrow span{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 
+.tabs{display:flex;gap:.3rem;background:var(--card);padding:.35rem;border-radius:999px;box-shadow:var(--shadow);width:max-content;max-width:100%;overflow-x:auto;margin-bottom:1.2rem}
+.tabbtn{border:0;background:transparent;color:var(--mute);padding:.55rem 1.15rem;border-radius:999px;cursor:pointer;font-weight:600;white-space:nowrap}
+.tabbtn:hover{color:var(--ink)} .tabbtn.on{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(16,185,129,.28)}
 /* print reports */
 #rep{display:none}
 #rep h1{font-size:1.7rem;margin:0} #rep h2{font-size:1.1rem;margin:1.2rem 0 .4rem} #rep .sub{color:#555;font-size:.85rem;margin:.2rem 0 1rem}
@@ -128,22 +131,29 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="r"><input type="month" id="month"><span id="who"></span><button class="btn ghost sm" data-out>Sign out</button></div>
 </header>
 <main>
-  <div class="tools">
+  <nav class="tabs">
+    <button class="tabbtn on" data-tab="dash">📊 Dashboard</button>
+    <button class="tabbtn" data-tab="entry" id="tabEntry">✍️ Data ထည့်ရန်</button>
+    <button class="tabbtn" data-tab="detail">📋 Detail</button>
+  </nav>
+
+  <section class="tabpane" id="tab-dash">
+    <div class="tools">
     <button class="btn ghost" id="bStmt">🖨 Company statement (PDF)</button>
     <button class="btn ghost" id="bInv">📈 Investor report (PDF)</button>
     <button class="btn ghost" id="bCsv">⬇ CSV for audit</button>
   </div>
-  <div class="kpis" id="kpis"></div>
-
-  <div class="grid">
-    <div class="card wide"><h2>Revenue pipe — ဝင်ငွေ ဘယ်ကိုရောက်သလဲ <span id="chip" class="chip hide"></span></h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid">
+    <div class="card wide"><h2>Revenue pipe — ဝင်ငွေ ဘယ်ကိုရောက်သလဲ</h2>
       <div class="pipe" id="pipe"></div><div class="legend" id="legend"></div></div>
-
     <div class="card"><h2>နေ့စဉ် ဝင်ငွေ / ထွက်ငွေ</h2><div class="chart"><canvas id="cDaily"></canvas></div></div>
     <div class="card"><h2>ထွက်ငွေ အမျိုးအစား (နှိပ်ပြီး filter)</h2><div class="chart"><canvas id="cPie"></canvas></div></div>
+    </div>
+  </section>
 
-    <div class="card wide"><h2>ကုန်ကျစရိတ် အမျိုးအစားများ (နှိပ်ပြီး မှတ်တမ်းကို filter လုပ်နိုင်)</h2><div id="catList"></div></div>
-
+  <section class="tabpane hide" id="tab-entry">
+    <div class="grid">
     <div class="card" id="formCard"><h2>ဒေတာ ထည့်ရန် (Admin)</h2>
       <div class="row">
         <div><label>Date</label><input type="date" id="fDate"></div>
@@ -154,12 +164,18 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       <div class="row"><div><label>Voucher / Invoice no.</label><input id="fRef"></div><div><label>Note</label><input id="fNote"></div></div>
       <button class="btn" id="bAdd" style="margin-top:1rem">Add entry</button>
     </div>
+    <div class="card"><h2>ဒီလ နောက်ဆုံး မှတ်တမ်း ၈ ခု</h2><div class="scroll"><table id="recent"></table></div></div>
+    </div>
+  </section>
 
+  <section class="tabpane hide" id="tab-detail">
+    <div class="grid">
+    <div class="card wide"><h2>ကုန်ကျစရိတ် အမျိုးအစားများ (နှိပ်ပြီး မှတ်တမ်းကို filter လုပ်နိုင်)</h2><div id="catList"></div></div>
     <div class="card"><h2>P&amp;L Statement</h2><div class="scroll"><table id="pl"></table></div></div>
-
-    <div class="card wide"><h2>မှတ်တမ်းများ</h2><div class="scroll"><table id="tbl"></table></div></div>
+    <div class="card wide"><h2>မှတ်တမ်းများ <span id="chip" class="chip hide"></span></h2><div class="scroll"><table id="tbl"></table></div></div>
     <div class="card wide hide" id="auditCard"><h2>Audit log (admin) — ထည့်/ပြင်/ဖျက် အားလုံး</h2><div class="scroll"><table id="audit"></table></div></div>
-  </div>
+    </div>
+  </section>
 </main>
 </div>
 
@@ -268,12 +284,14 @@ async function openApp(session){
   $("who").textContent = session.user.email + " (" + role + ")";
   $("formCard").classList.toggle("hide", role !== "admin");
   $("auditCard").classList.toggle("hide", role !== "admin");
+  $("tabEntry").classList.toggle("hide", role !== "admin");
   const now = new Date(), p = n => String(n).padStart(2,"0");
   const today = `${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())}`;
   $("month").value = today.slice(0,7);
   $("fDate").value = today;
   fillCats();
   show("vApp");
+  showTab("dash");
   load();
 }
 function fillCats(){
@@ -359,6 +377,10 @@ function render(y, m){
     Object.keys(byG).filter(g => g !== COGS_KEY).map(gSec).join("") +
     `<tr><th>${net>=0?"Net profit":"Net loss"}</th><th class="n ${net>=0?"inc":"exp"}">${ks(net)}</th></tr>`;
 
+  $("recent").innerHTML = `<tr><th>Date</th><th>Category</th><th class="n">Amount</th></tr>` + (rows.length
+    ? rows.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 8)
+        .map(r => `<tr><td>${r.entry_date}</td><td class="${r.type==="income"?"inc":"exp"}">${esc(r.category)}</td><td class="n">${ks(r.amount)}</td></tr>`).join("")
+    : `<tr><td colspan="3">ဒီလအတွက် မှတ်တမ်း မရှိသေးပါ။</td></tr>`);
   renderTable();
 }
 
@@ -372,7 +394,7 @@ function renderTable(){
       <td class="n">${ks(r.amount)}</td>${role==="admin"?`<td><button class="x" aria-label="Delete" onclick="del(${r.id})">🗑</button></td>`:""}</tr>`).join("")
       : `<tr><td colspan="6">ဒီလအတွက် မှတ်တမ်း မရှိသေးပါ။ အပေါ်က form မှာ ထည့်ပါ။</td></tr>`);
 }
-function setFilter(c){ catFilter = catFilter === c ? null : c; renderTable(); }
+function setFilter(c){ catFilter = catFilter === c ? null : c; renderTable(); if (catFilter) { showTab("detail"); $("tbl").scrollIntoView({behavior:"smooth"}); } }
 
 function draw(id, cfg){ charts[id]?.destroy(); charts[id] = new Chart($(id), cfg); }
 
@@ -483,6 +505,14 @@ async function investor(){
     <h2>Monthly P&amp;L — ${monthLabel(MM())}</h2><table>${$("pl").innerHTML}</table>
     <p class="sub" style="margin-top:1.5rem">Unaudited management accounts. Figures are as entered by restaurant management and have not been reviewed by an independent auditor.</p>`);
 }
+
+function showTab(t){
+  document.querySelectorAll(".tabpane").forEach(p => p.classList.toggle("hide", p.id !== "tab-" + t));
+  document.querySelectorAll(".tabbtn").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  if (t === "dash") Object.values(charts).forEach(ch => ch.resize());   // ဝှက်ထားရင် chart အရွယ်မမှန်လို့
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".tabbtn").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
 $("bStmt").onclick = statement;
 $("bInv").onclick = investor;
