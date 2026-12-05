@@ -114,7 +114,7 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
         <div><label>Date</label><input type="date" id="fDate"></div>
         <div><label>Type (အလိုအလျောက်)</label><select id="fType" disabled><option value="income">ဝင်ငွေ (Revenue)</option><option value="expense">ထွက်ငွေ (ကုန်ကျစရိတ်)</option></select></div>
         <div style="grid-column:1/-1"><label>Category</label><select id="fCat"></select><small id="catHint" style="display:block;margin-top:.3rem;color:var(--mute)"></small></div>
-        <div><label>Amount (Ks)</label><input type="number" id="fAmt" min="1"></div>
+        <div><label>Amount (฿)</label><input type="number" id="fAmt" min="1"></div>
       </div>
       <div class="row"><div><label>Voucher / Invoice no.</label><input id="fRef"></div><div><label>Note</label><input id="fNote"></div></div>
       <button class="btn" id="bAdd" style="margin-top:1rem">Add entry</button>
@@ -171,7 +171,7 @@ const CATS = {
   expense: Object.values(EXP_GROUPS).flat()
 };
 const COLORS = ["#c8372d","#e8a317","#5b6b68","#7a4fa3","#2f6fb3","#d9742b","#8a9a5b","#2a9d8f","#b5838d"];
-const ks = n => Math.round(n).toLocaleString("en-US") + " Ks";
+const ks = n => (n < 0 ? "-" : "") + "฿" + Math.abs(Math.round(n)).toLocaleString("en-US");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = (icon, title) => Swal.fire({toast:true, position:"top-end", icon, title, showConfirmButton:false, timer:2200});
 const fail = (e) => Swal.fire({icon:"error", title:"Error", text: e.message || String(e), confirmButtonColor:"#0e7c66"});
@@ -374,7 +374,7 @@ async function loadAudit(){
 function csvCell(v){ v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
 function exportCsv(){
   const sorted = rows.slice().sort((a, b) => a.entry_date.localeCompare(b.entry_date));
-  const lines = [["date","type","category","amount_ks","ref_no","note","created_at"].join(",")]
+  const lines = [["date","type","category","amount_thb","ref_no","note","created_at"].join(",")]
     .concat(sorted.map(r => [r.entry_date, r.type, r.category, r.amount, r.ref_no, r.note, r.created_at].map(csvCell).join(",")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"}));
@@ -393,7 +393,7 @@ function statement(){
   const list = sorted.map(r => `<tr><td>${r.entry_date}</td><td>${esc(r.ref_no)}</td><td>${r.type === "income" ? "Revenue" : "Expense"}</td><td>${esc(r.category)}</td><td>${esc(r.note)}</td><td class="n">${ks(r.amount)}</td></tr>`).join("");
   printRep(`<h1>99 Restaurant</h1>
     <h2>Profit &amp; Loss Statement — ${monthLabel(MM())}</h2>
-    <p class="sub">As recorded by management (unaudited) · Currency: Myanmar Kyat (Ks) · Generated ${stamp()} by ${esc($("who").textContent)}</p>
+    <p class="sub">As recorded by management (unaudited) · Currency: Thai Baht (฿) · Generated ${stamp()} by ${esc($("who").textContent)}</p>
     <table>${$("pl").innerHTML}</table>
     <div class="sign"><div>Prepared by</div><div>Reviewed by</div><div>Approved by</div></div>
     <h2 style="page-break-before:always">Appendix — Transaction listing (${sorted.length} entries)</h2>
