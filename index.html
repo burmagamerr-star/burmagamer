@@ -5,60 +5,95 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>99 Restaurant · Profit &amp; Loss</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Noto+Sans+Myanmar:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f5f1;--card:#fff;--ink:#14201e;--mute:#5b6b68;--line:#dde4df;--jade:#0e7c66;--gold:#e8a317;--chili:#c8372d;--r:14px}
+:root{--bg:#f4f6fb;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e6eaf2;--jade:#059669;--gold:#f59e0b;--chili:#ef4444;--r:20px;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);--grad:linear-gradient(135deg,#10b981,#0ea5a4)}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0f1e;--card:#121a30;--ink:#e8ecf6;--mute:#8b97b4;--line:#222c47;--jade:#10b981;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans Myanmar","Bricolage Grotesque",system-ui,sans-serif}
-h1,h2,.big{font-family:"Bricolage Grotesque","Noto Sans Myanmar",sans-serif;letter-spacing:-.01em}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Inter","Noto Sans Myanmar",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,.big{font-family:"Inter","Noto Sans Myanmar",sans-serif;letter-spacing:-.02em}
 .hide{display:none!important}
 button,input,select{font:inherit}
-.btn{background:var(--jade);color:#fff;border:0;border-radius:10px;padding:.6rem 1.1rem;cursor:pointer;font-weight:600}
-.btn:hover{filter:brightness(1.1)} .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.danger{background:var(--chili)}
-input,select{width:100%;padding:.6rem .75rem;border:1px solid var(--line);border-radius:10px;background:#fff}
-input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--jade);outline-offset:1px}
-label{display:block;font-size:.85rem;color:var(--mute);margin:.7rem 0 .25rem}
+.btn{background:var(--grad);color:#fff;border:0;border-radius:12px;padding:.65rem 1.2rem;cursor:pointer;font-weight:600;box-shadow:0 6px 16px rgba(16,185,129,.28);transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{background:var(--bg)}
+.btn.danger{background:var(--chili)} .btn.sm{padding:.45rem .9rem;font-size:.85rem}
+input,select{width:100%;padding:.65rem .85rem;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+select:disabled{opacity:.75}
+input:focus,select:focus{outline:0;border-color:var(--jade);box-shadow:0 0 0 3px rgba(16,185,129,.25)}
+.btn:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--mute);margin:.8rem 0 .3rem}
+
 /* auth */
-.auth{min-height:100vh;display:grid;place-items:center;padding:1rem}
-.auth .box{width:min(400px,100%);background:var(--card);border-radius:var(--r);padding:2rem;border:1px solid var(--line)}
-.auth h1{font-size:2.4rem;margin:0 0 .2rem;color:var(--jade)} .auth p{color:var(--mute);margin:0 0 1rem}
-.auth .btn{width:100%;margin-top:1.1rem} .qr{display:block;margin:1rem auto;width:180px;height:180px}
-.secret{font-family:monospace;font-size:.8rem;word-break:break-all;background:var(--bg);padding:.4rem .6rem;border-radius:8px}
-/* app */
-header{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;padding:1rem clamp(1rem,4vw,2.5rem);background:var(--ink);color:#fff}
-header h1{margin:0;font-size:1.4rem} header h1 b{color:var(--gold)}
-header .r{display:flex;gap:.6rem;align-items:center} header input{width:auto;background:#22332f;color:#fff;border-color:#33463f}
-main{padding:1.2rem clamp(1rem,4vw,2.5rem) 3rem;max-width:1200px;margin:auto}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1rem 1.2rem;border-left:6px solid var(--c)}
-.kpi small{color:var(--mute)} .kpi .big{font-size:1.9rem;font-weight:800;display:block}
+.auth{min-height:100vh;display:grid;place-items:center;padding:1rem;
+  background:radial-gradient(1000px 480px at 8% -10%,rgba(16,185,129,.25),transparent),radial-gradient(800px 480px at 100% 0,rgba(245,158,11,.18),transparent),var(--bg)}
+.auth .box{width:min(420px,100%);background:var(--card);border-radius:28px;padding:2.2rem;box-shadow:var(--shadow);border:1px solid var(--line)}
+.auth h1{font-size:2.6rem;font-weight:800;margin:0 0 .2rem;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.auth p{color:var(--mute);margin:0 0 1rem} .auth .btn{width:100%;margin-top:1.1rem}
+.qr{display:block;margin:1rem auto;width:190px;height:190px;background:#fff;border-radius:16px;padding:8px}
+.secret{font-family:ui-monospace,monospace;font-size:.78rem;word-break:break-all;background:var(--bg);padding:.5rem .7rem;border-radius:10px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;
+  padding:.8rem clamp(1rem,4vw,2.5rem);background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.7rem} .brand h1{margin:0;font-size:1.05rem;line-height:1.1} .brand small{color:var(--mute);font-size:.75rem}
+.logo{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--grad);color:#fff;font-weight:800;box-shadow:0 6px 16px rgba(16,185,129,.3)}
+header .r{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+header input{width:auto;border-radius:999px;padding:.45rem .9rem}
+#who{font-size:.8rem;color:var(--mute);background:var(--bg);padding:.35rem .8rem;border-radius:999px}
+
+main{padding:1.4rem clamp(1rem,4vw,2.5rem) 3rem;max-width:1200px;margin:auto}
+.tools{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.1rem}
+.tools .btn{border-radius:999px;padding:.5rem 1rem;font-size:.88rem;background:var(--card);box-shadow:var(--shadow)}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+.kpi{position:relative;overflow:hidden;background:var(--card);border-radius:var(--r);padding:1.1rem 1.25rem;box-shadow:var(--shadow)}
+.kpi::after{content:"";position:absolute;right:-34px;bottom:-44px;width:120px;height:120px;border-radius:50%;background:var(--c);opacity:.13}
+.kpi .ico{font-style:normal;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--c) 16%,transparent);margin-bottom:.7rem;font-size:1.1rem}
+.kpi small{color:var(--mute);font-weight:600} .kpi .big{font-size:1.75rem;font-weight:800;display:block;line-height:1.2;margin:.1rem 0}
 .kpi em{font-style:normal;font-size:.8rem;color:var(--mute)}
+
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem;margin-top:1rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.1rem 1.2rem}
-.card h2{font-size:1.05rem;margin:0 0 .7rem} .card.wide{grid-column:1/-1}
+.card{background:var(--card);border-radius:var(--r);padding:1.2rem 1.3rem;box-shadow:var(--shadow)}
+.card.wide{grid-column:1/-1}
+.card h2{font-size:1rem;font-weight:700;margin:0 0 1rem;display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.card h2::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--grad);flex:none}
 .chart{position:relative;height:300px}
-.pipe{display:flex;height:46px;border-radius:23px;overflow:hidden;background:var(--line);box-shadow:inset 0 0 0 3px var(--ink)}
-.pipe div{height:100%;transition:width .5s;min-width:0;cursor:pointer} .pipe div:hover{filter:brightness(1.15)}
-.legend{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin-top:.7rem;font-size:.82rem;color:var(--mute)}
+
+.pipe{display:flex;gap:3px;height:34px;border-radius:999px;overflow:hidden;background:var(--line);padding:3px}
+.pipe div{height:100%;border-radius:999px;transition:width .5s,filter .2s;min-width:0;cursor:pointer} .pipe div:hover{filter:brightness(1.15)}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin-top:.8rem;font-size:.82rem;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.35rem}
-table{width:100%;border-collapse:collapse;font-size:.9rem} th,td{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--line)}
-th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:.65rem .5rem;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:.78rem} tr:hover td{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .inc{color:var(--jade)} .exp{color:var(--chili)}
-.scroll{overflow-x:auto} .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem}
-.chip{display:inline-block;background:var(--ink);color:#fff;border-radius:20px;padding:.1rem .7rem;font-size:.8rem;margin-left:.5rem;cursor:pointer}
-.x{background:none;border:0;color:var(--chili);cursor:pointer;font-size:1rem}
-.tools{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+.scroll{overflow-x:auto} .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem}
+.chip{display:inline-block;background:var(--ink);color:var(--card);border-radius:999px;padding:.1rem .75rem;font-size:.78rem;cursor:pointer}
+.x{background:none;border:0;color:var(--chili);cursor:pointer;font-size:1rem;border-radius:8px;padding:.2rem .4rem} .x:hover{background:rgba(239,68,68,.12)}
+
+#catList h3{font-size:.9rem;margin:1.1rem 0 .3rem;color:var(--jade)}
+.catrow{display:flex;justify-content:space-between;gap:1rem;padding:.6rem .7rem;border-radius:12px;cursor:pointer;transition:background .15s}
+.catrow:hover{background:var(--bg)} .catrow b{font-weight:600} .catrow small{display:block;color:var(--mute);font-size:.8rem}
+.catrow span{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* print reports */
 #rep{display:none}
 #rep h1{font-size:1.7rem;margin:0} #rep h2{font-size:1.1rem;margin:1.2rem 0 .4rem} #rep .sub{color:#555;font-size:.85rem;margin:.2rem 0 1rem}
 #rep img{width:100%;max-width:720px} #rep ul{margin:.3rem 0 1rem;padding-left:1.2rem}
 .rk{display:flex;gap:.8rem;margin:1rem 0}.rk div{flex:1;border:1px solid #bbb;border-radius:8px;padding:.5rem .7rem;font-size:.8rem}.rk b{display:block;font-size:1.15rem}
 .sign{display:flex;gap:2rem;margin-top:3.5rem}.sign div{flex:1;border-top:1px solid #000;padding-top:.3rem;font-size:.85rem}
-#catList h3{font-size:.95rem;margin:1rem 0 .2rem;color:var(--jade)}
-.catrow{display:flex;justify-content:space-between;gap:1rem;padding:.5rem .6rem;border-bottom:1px solid var(--line);border-radius:8px;cursor:pointer}
-.catrow:hover{background:var(--bg)} .catrow small{display:block;color:var(--mute);font-size:.8rem} .catrow span{white-space:nowrap;font-variant-numeric:tabular-nums}
 @page{margin:16mm}
-@media print{body>*:not(#rep){display:none!important}#rep{display:block!important}body{background:#fff;color:#000}table{font-size:.8rem}}
+@media print{
+  :root{--bg:#fff;--card:#fff;--ink:#000;--mute:#555;--line:#ccc;--jade:#047857;--chili:#b91c1c}
+  body>*:not(#rep){display:none!important}#rep{display:block!important}body{background:#fff;color:#000}table{font-size:.8rem}tr:hover td{background:none}
+}
 </style>
 </head>
 <body>
@@ -89,8 +124,8 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
 <!-- APP -->
 <div id="vApp" class="hide">
 <header>
-  <h1><b>99</b> Restaurant · P&amp;L</h1>
-  <div class="r"><input type="month" id="month"><span id="who"></span><button class="btn ghost" style="color:#fff;border-color:#33463f" data-out>Sign out</button></div>
+  <div class="brand"><span class="logo">99</span><div><h1>Restaurant</h1><small>Profit &amp; Loss</small></div></div>
+  <div class="r"><input type="month" id="month"><span id="who"></span><button class="btn ghost sm" data-out>Sign out</button></div>
 </header>
 <main>
   <div class="tools">
@@ -139,6 +174,9 @@ const SUPABASE_URL = "https://vyfdfeskyxxpotwpvsxa.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5ZmRmZXNreXh4cG90d3B2c3hhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTE1NDgsImV4cCI6MjExMTg4NzU0OH0.CAC9LiC9Gdqe_7J60p-KwE1Ji2F4F0vAFg2MgYHzLlU";
 /* ======================================================= */
 
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+Chart.defaults.font.family = '"Inter","Noto Sans Myanmar",sans-serif';
+Chart.defaults.color = cssv("--mute"); Chart.defaults.borderColor = cssv("--line");
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const EXP_GROUPS = {
@@ -269,7 +307,7 @@ function render(y, m){
   const inc = sum(rows,"income"), exp = sum(rows,"expense"), net = inc - exp;
   const margin = inc ? (net/inc*100).toFixed(1) : "0.0";
   const cogs = rows.filter(r => r.type==="expense" && groupOf(r.category)===COGS_KEY).reduce((s,r) => s + Number(r.amount), 0);
-  const kpi = (t, v, sub, c) => `<div class="kpi" style="--c:${c}"><small>${t}</small><span class="big">${v}</span><em>${sub}</em></div>`;
+  const kpi = (t, v, sub, c) => `<div class="kpi" style="--c:${c}"><i class="ico">${({"Revenue":"💰","Expenses":"🧾","Net profit":"📈","Net loss":"📉","Gross profit":"🍽️"})[t] || "•"}</i><small>${t}</small><span class="big">${v}</span><em>${sub}</em></div>`;
   $("kpis").innerHTML =
     kpi("Revenue", ks(inc), rows.filter(r=>r.type==="income").length+" entries", "var(--jade)") +
     kpi("Expenses", ks(exp), rows.filter(r=>r.type==="expense").length+" entries", "var(--chili)") +
@@ -305,7 +343,7 @@ function render(y, m){
     plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+": "+ks(c.parsed.y)}}}}});
 
   // pie
-  draw("cPie", {type:"doughnut", data:{labels:names, datasets:[{data:names.map(n=>eg[n]), backgroundColor:COLORS, borderWidth:2}]},
+  draw("cPie", {type:"doughnut", data:{labels:names, datasets:[{data:names.map(n=>eg[n]), backgroundColor:COLORS, borderWidth:0, hoverOffset:8}]},
     options:{maintainAspectRatio:false, cutout:"55%", plugins:{legend:{position:"bottom"}, tooltip:{callbacks:{label:c=>c.label+": "+ks(c.parsed)}}},
       onClick:(e, els, ch) => { if (els.length) setFilter(ch.data.labels[els[0].index]); }}});
 
@@ -419,13 +457,14 @@ async function investor(){
   const total6 = ms.reduce((s, k) => s + agg[k].inc - agg[k].exp, 0);
   const top = Object.entries(group(rows, "expense")).sort((a, b) => b[1] - a[1])[0];
 
+  const _c = Chart.defaults.color, _b = Chart.defaults.borderColor; Chart.defaults.color = "#333"; Chart.defaults.borderColor = "#ddd";
   const cv = document.createElement("canvas"); cv.width = 760; cv.height = 300;
   const ch = new Chart(cv, {type:"bar", data:{labels:ms, datasets:[
     {label:"Revenue", data:ms.map(k => agg[k].inc), backgroundColor:"#0e7c66"},
     {label:"Expenses", data:ms.map(k => agg[k].exp), backgroundColor:"#c8372d"},
     {type:"line", label:"Net profit", data:ms.map(k => agg[k].inc - agg[k].exp), borderColor:"#e8a317", backgroundColor:"#e8a317"}
   ]}, options:{responsive:false, animation:false}});
-  const img = cv.toDataURL("image/png"); ch.destroy();
+  const img = cv.toDataURL("image/png"); ch.destroy(); Chart.defaults.color = _c; Chart.defaults.borderColor = _b;
 
   const bullets = [
     `Revenue ${ks(cur.inc)}` + (growth !== null ? ` (${growth >= 0 ? "+" : ""}${growth}% vs previous month)` : ""),
