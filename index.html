@@ -54,6 +54,9 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
 #rep img{width:100%;max-width:720px} #rep ul{margin:.3rem 0 1rem;padding-left:1.2rem}
 .rk{display:flex;gap:.8rem;margin:1rem 0}.rk div{flex:1;border:1px solid #bbb;border-radius:8px;padding:.5rem .7rem;font-size:.8rem}.rk b{display:block;font-size:1.15rem}
 .sign{display:flex;gap:2rem;margin-top:3.5rem}.sign div{flex:1;border-top:1px solid #000;padding-top:.3rem;font-size:.85rem}
+#catList h3{font-size:.95rem;margin:1rem 0 .2rem;color:var(--jade)}
+.catrow{display:flex;justify-content:space-between;gap:1rem;padding:.5rem .6rem;border-bottom:1px solid var(--line);border-radius:8px;cursor:pointer}
+.catrow:hover{background:var(--bg)} .catrow small{display:block;color:var(--mute);font-size:.8rem} .catrow span{white-space:nowrap;font-variant-numeric:tabular-nums}
 @page{margin:16mm}
 @media print{body>*:not(#rep){display:none!important}#rep{display:block!important}body{background:#fff;color:#000}table{font-size:.8rem}}
 </style>
@@ -103,6 +106,8 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
 
     <div class="card"><h2>နေ့စဉ် ဝင်ငွေ / ထွက်ငွေ</h2><div class="chart"><canvas id="cDaily"></canvas></div></div>
     <div class="card"><h2>ထွက်ငွေ အမျိုးအစား (နှိပ်ပြီး filter)</h2><div class="chart"><canvas id="cPie"></canvas></div></div>
+
+    <div class="card wide"><h2>ကုန်ကျစရိတ် အမျိုးအစားများ (နှိပ်ပြီး မှတ်တမ်းကို filter လုပ်နိုင်)</h2><div id="catList"></div></div>
 
     <div class="card" id="formCard"><h2>ဒေတာ ထည့်ရန် (Admin)</h2>
       <div class="row">
@@ -276,6 +281,12 @@ function render(y, m){
   $("pipe").querySelectorAll("[data-cat]").forEach(d => d.onclick = () => setFilter(d.dataset.cat));
   $("legend").innerHTML = names.map((n,i) => `<span><i style="background:${COLORS[i%COLORS.length]}"></i>${esc(n)} ${inc ? (eg[n]/inc*100).toFixed(0)+"%" : ""}</span>`).join("") +
     (net > 0 ? `<span><i style="background:var(--jade)"></i>Profit ${(net/inc*100).toFixed(0)}%</span>` : "");
+
+  // category list: category အားလုံးကို ဒေတာမရှိရင်တောင် ပြမယ်
+  $("catList").innerHTML = Object.entries(EXP_GROUPS).map(([g, list]) =>
+    `<h3>${esc(g)}</h3>` + list.map(c => `<div class="catrow" data-cat="${esc(c)}"><div><b>${esc(c)}</b><small>${esc(CAT_DESC[c] || "")}</small></div><span>${ks(eg[c] || 0)}</span></div>`).join("")
+  ).join("");
+  $("catList").querySelectorAll(".catrow").forEach(d => d.onclick = () => { setFilter(d.dataset.cat); $("tbl").scrollIntoView({behavior:"smooth"}); });
 
   // daily
   const days = new Date(y, m, 0).getDate(), di = Array(days).fill(0), de = Array(days).fill(0);
