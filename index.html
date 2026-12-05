@@ -48,6 +48,14 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
 .scroll{overflow-x:auto} .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem}
 .chip{display:inline-block;background:var(--ink);color:#fff;border-radius:20px;padding:.1rem .7rem;font-size:.8rem;margin-left:.5rem;cursor:pointer}
 .x{background:none;border:0;color:var(--chili);cursor:pointer;font-size:1rem}
+.tools{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+#rep{display:none}
+#rep h1{font-size:1.7rem;margin:0} #rep h2{font-size:1.1rem;margin:1.2rem 0 .4rem} #rep .sub{color:#555;font-size:.85rem;margin:.2rem 0 1rem}
+#rep img{width:100%;max-width:720px} #rep ul{margin:.3rem 0 1rem;padding-left:1.2rem}
+.rk{display:flex;gap:.8rem;margin:1rem 0}.rk div{flex:1;border:1px solid #bbb;border-radius:8px;padding:.5rem .7rem;font-size:.8rem}.rk b{display:block;font-size:1.15rem}
+.sign{display:flex;gap:2rem;margin-top:3.5rem}.sign div{flex:1;border-top:1px solid #000;padding-top:.3rem;font-size:.85rem}
+@page{margin:16mm}
+@media print{body>*:not(#rep){display:none!important}#rep{display:block!important}body{background:#fff;color:#000}table{font-size:.8rem}}
 </style>
 </head>
 <body>
@@ -82,6 +90,11 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
   <div class="r"><input type="month" id="month"><span id="who"></span><button class="btn ghost" style="color:#fff;border-color:#33463f" data-out>Sign out</button></div>
 </header>
 <main>
+  <div class="tools">
+    <button class="btn ghost" id="bStmt">🖨 Company statement (PDF)</button>
+    <button class="btn ghost" id="bInv">📈 Investor report (PDF)</button>
+    <button class="btn ghost" id="bCsv">⬇ CSV for audit</button>
+  </div>
   <div class="kpis" id="kpis"></div>
 
   <div class="grid">
@@ -98,15 +111,19 @@ th{color:var(--mute);font-weight:600} td.n,th.n{text-align:right;font-variant-nu
         <div><label>Category</label><select id="fCat"></select></div>
         <div><label>Amount (Ks)</label><input type="number" id="fAmt" min="1"></div>
       </div>
-      <label>Note</label><input id="fNote"><button class="btn" id="bAdd" style="margin-top:1rem">Add entry</button>
+      <div class="row"><div><label>Voucher / Invoice no.</label><input id="fRef"></div><div><label>Note</label><input id="fNote"></div></div>
+      <button class="btn" id="bAdd" style="margin-top:1rem">Add entry</button>
     </div>
 
     <div class="card"><h2>P&amp;L Statement</h2><div class="scroll"><table id="pl"></table></div></div>
 
     <div class="card wide"><h2>မှတ်တမ်းများ</h2><div class="scroll"><table id="tbl"></table></div></div>
+    <div class="card wide hide" id="auditCard"><h2>Audit log (admin) — ထည့်/ပြင်/ဖျက် အားလုံး</h2><div class="scroll"><table id="audit"></table></div></div>
   </div>
 </main>
 </div>
+
+<div id="rep"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -189,9 +206,11 @@ async function openApp(session){
   role = data.role;
   $("who").textContent = session.user.email + " (" + role + ")";
   $("formCard").classList.toggle("hide", role !== "admin");
-  const now = new Date();
-  $("month").value = now.toISOString().slice(0,7);
-  $("fDate").value = now.toISOString().slice(0,10);
+  $("auditCard").classList.toggle("hide", role !== "admin");
+  const now = new Date(), p = n => String(n).padStart(2,"0");
+  const today = `${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())}`;
+  $("month").value = today.slice(0,7);
+  $("fDate").value = today;
   fillCats();
   show("vApp");
   load();
@@ -203,10 +222,11 @@ $("month").onchange = () => { catFilter = null; load(); };
 async function load(){
   const [y, m] = $("month").value.split("-").map(Number);
   const start = `${y}-${String(m).padStart(2,"0")}-01`;
-  const end = new Date(y, m, 0).toISOString().slice(0,10);
+  const end = `${y}-${String(m).padStart(2,"0")}-${String(new Date(y, m, 0).getDate()).padStart(2,"0")}`;
   const { data, error } = await sb.from("entries").select("*").gte("entry_date", start).lte("entry_date", end).order("entry_date", {ascending:false});
   if (error) return fail(error);
   rows = data; render(y, m);
+  if (role === "admin") loadAudit();
 }
 
 const sum = (arr, t) => arr.filter(r => r.type === t).reduce((s, r) => s + Number(r.amount), 0);
@@ -270,8 +290,8 @@ function renderTable(){
   $("chip").classList.toggle("hide", !catFilter);
   $("chip").textContent = catFilter ? catFilter + " ✕" : "";
   $("chip").onclick = () => setFilter(null);
-  $("tbl").innerHTML = `<tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th class="n">Amount</th>${role==="admin"?"<th></th>":""}</tr>` +
-    (list.length ? list.map(r => `<tr><td>${r.entry_date}</td><td class="${r.type==="income"?"inc":"exp"}">${r.type==="income"?"ဝင်ငွေ":"ထွက်ငွေ"}</td><td>${esc(r.category)}</td><td>${esc(r.note)}</td>
+  $("tbl").innerHTML = `<tr><th>Date</th><th>Type</th><th>Category</th><th>Ref no.</th><th>Note</th><th class="n">Amount</th>${role==="admin"?"<th></th>":""}</tr>` +
+    (list.length ? list.map(r => `<tr><td>${r.entry_date}</td><td class="${r.type==="income"?"inc":"exp"}">${r.type==="income"?"ဝင်ငွေ":"ထွက်ငွေ"}</td><td>${esc(r.category)}</td><td>${esc(r.ref_no)}</td><td>${esc(r.note)}</td>
       <td class="n">${ks(r.amount)}</td>${role==="admin"?`<td><button class="x" aria-label="Delete" onclick="del(${r.id})">🗑</button></td>`:""}</tr>`).join("")
       : `<tr><td colspan="6">ဒီလအတွက် မှတ်တမ်း မရှိသေးပါ။ အပေါ်က form မှာ ထည့်ပါ။</td></tr>`);
 }
@@ -281,13 +301,13 @@ function draw(id, cfg){ charts[id]?.destroy(); charts[id] = new Chart($(id), cfg
 
 /* ---------- Admin actions ---------- */
 $("bAdd").onclick = async () => {
-  const rec = { entry_date:$("fDate").value, type:$("fType").value, category:$("fCat").value, amount:Number($("fAmt").value), note:$("fNote").value.trim() || null };
+  const rec = { entry_date:$("fDate").value, type:$("fType").value, category:$("fCat").value, amount:Number($("fAmt").value), note:$("fNote").value.trim() || null, ref_no:$("fRef").value.trim() || null };
   if (!rec.entry_date || !(rec.amount > 0)) return Swal.fire({icon:"warning", title:"Date နဲ့ Amount ကို စစ်ပါ", confirmButtonColor:"#0e7c66"});
   const ok = await Swal.fire({icon:"question", title:"သိမ်းမလား?", html:`${esc(rec.category)} · <b>${ks(rec.amount)}</b>`, showCancelButton:true, confirmButtonText:"Save", confirmButtonColor:"#0e7c66"});
   if (!ok.isConfirmed) return;
   const { error } = await sb.from("entries").insert(rec);
   if (error) return fail(error);
-  $("fAmt").value = ""; $("fNote").value = "";
+  $("fAmt").value = ""; $("fNote").value = ""; $("fRef").value = "";
   toast("success", "သိမ်းပြီးပါပြီ"); load();
 };
 window.del = async id => {
@@ -297,6 +317,98 @@ window.del = async id => {
   if (error) return fail(error);
   toast("success", "ဖျက်ပြီးပါပြီ"); load();
 };
+
+/* ---------- Audit · Statement · Investor report ---------- */
+const MM = () => $("month").value;
+const monthLabel = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m-1, 1).toLocaleDateString("en-GB", {month:"long", year:"numeric"}); };
+const pct = (a, b) => b ? (a/b*100).toFixed(1) + "%" : "—";
+const stamp = () => new Date().toLocaleString("en-GB");
+
+async function loadAudit(){
+  const { data, error } = await sb.from("audit_log").select("*").order("at", {ascending:false}).limit(100);
+  if (error) { $("audit").innerHTML = `<tr><td>audit.sql ကို run ထားလား စစ်ပါ: ${esc(error.message)}</td></tr>`; return; }
+  const d = r => r ? `${esc(r.category)} · ${ks(r.amount)}${r.ref_no ? " · " + esc(r.ref_no) : ""}` : "";
+  $("audit").innerHTML = `<tr><th>Time</th><th>User</th><th>Action</th><th>#</th><th>Before</th><th>After</th></tr>` +
+    data.map(a => `<tr><td>${new Date(a.at).toLocaleString("en-GB")}</td><td>${esc(a.actor_email)}</td><td>${esc(a.action)}</td><td>${a.entry_id}</td><td>${d(a.old_data)}</td><td>${d(a.new_data)}</td></tr>`).join("");
+}
+
+function csvCell(v){ v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
+function exportCsv(){
+  const sorted = rows.slice().sort((a, b) => a.entry_date.localeCompare(b.entry_date));
+  const lines = [["date","type","category","amount_ks","ref_no","note","created_at"].join(",")]
+    .concat(sorted.map(r => [r.entry_date, r.type, r.category, r.amount, r.ref_no, r.note, r.created_at].map(csvCell).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"}));
+  a.download = `99-restaurant-${MM()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function printRep(html){
+  $("rep").innerHTML = html;
+  const done = () => { $("rep").innerHTML = ""; window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  setTimeout(() => window.print(), 150);
+}
+
+function statement(){
+  const sorted = rows.slice().sort((a, b) => a.entry_date.localeCompare(b.entry_date));
+  const list = sorted.map(r => `<tr><td>${r.entry_date}</td><td>${esc(r.ref_no)}</td><td>${r.type === "income" ? "Revenue" : "Expense"}</td><td>${esc(r.category)}</td><td>${esc(r.note)}</td><td class="n">${ks(r.amount)}</td></tr>`).join("");
+  printRep(`<h1>99 Restaurant</h1>
+    <h2>Profit &amp; Loss Statement — ${monthLabel(MM())}</h2>
+    <p class="sub">As recorded by management (unaudited) · Currency: Myanmar Kyat (Ks) · Generated ${stamp()} by ${esc($("who").textContent)}</p>
+    <table>${$("pl").innerHTML}</table>
+    <div class="sign"><div>Prepared by</div><div>Reviewed by</div><div>Approved by</div></div>
+    <h2 style="page-break-before:always">Appendix — Transaction listing (${sorted.length} entries)</h2>
+    <table><tr><th>Date</th><th>Ref</th><th>Type</th><th>Category</th><th>Note</th><th class="n">Amount</th></tr>${list}</table>`);
+}
+
+async function investor(){
+  const [y, m] = MM().split("-").map(Number), p = n => String(n).padStart(2, "0");
+  const ms = [];
+  for (let i = 5; i >= 0; i--) { const d = new Date(y, m-1-i, 1); ms.push(d.getFullYear() + "-" + p(d.getMonth()+1)); }
+  const end = `${ms[5]}-${p(new Date(y, m, 0).getDate())}`;
+  const { data, error } = await sb.from("entries").select("entry_date,type,category,amount").gte("entry_date", ms[0] + "-01").lte("entry_date", end);
+  if (error) return fail(error);
+
+  const agg = Object.fromEntries(ms.map(k => [k, {inc:0, exp:0, cogs:0}]));
+  data.forEach(r => {
+    const a = agg[r.entry_date.slice(0, 7)]; if (!a) return;
+    const v = Number(r.amount);
+    if (r.type === "income") a.inc += v; else { a.exp += v; if (groupOf(r.category) === COGS_KEY) a.cogs += v; }
+  });
+  const cur = agg[ms[5]], prev = agg[ms[4]], net = cur.inc - cur.exp;
+  const growth = prev.inc > 0 ? ((cur.inc - prev.inc) / prev.inc * 100).toFixed(1) : null;
+  const total6 = ms.reduce((s, k) => s + agg[k].inc - agg[k].exp, 0);
+  const top = Object.entries(group(rows, "expense")).sort((a, b) => b[1] - a[1])[0];
+
+  const cv = document.createElement("canvas"); cv.width = 760; cv.height = 300;
+  const ch = new Chart(cv, {type:"bar", data:{labels:ms, datasets:[
+    {label:"Revenue", data:ms.map(k => agg[k].inc), backgroundColor:"#0e7c66"},
+    {label:"Expenses", data:ms.map(k => agg[k].exp), backgroundColor:"#c8372d"},
+    {type:"line", label:"Net profit", data:ms.map(k => agg[k].inc - agg[k].exp), borderColor:"#e8a317", backgroundColor:"#e8a317"}
+  ]}, options:{responsive:false, animation:false}});
+  const img = cv.toDataURL("image/png"); ch.destroy();
+
+  const bullets = [
+    `Revenue ${ks(cur.inc)}` + (growth !== null ? ` (${growth >= 0 ? "+" : ""}${growth}% vs previous month)` : ""),
+    `Gross margin ${pct(cur.inc - cur.cogs, cur.inc)} · Net margin ${pct(net, cur.inc)}`,
+    top ? `Largest expense: ${esc(top[0])} — ${ks(top[1])} (${pct(top[1], cur.inc)} of revenue)` : "",
+    `Cumulative net result, last 6 months: ${ks(total6)}`
+  ].filter(Boolean).map(b => `<li>${b}</li>`).join("");
+
+  const trend = ms.map(k => `<tr><td>${k}</td><td class="n">${ks(agg[k].inc)}</td><td class="n">${ks(agg[k].exp)}</td><td class="n">${ks(agg[k].inc - agg[k].exp)}</td><td class="n">${pct(agg[k].inc - agg[k].exp, agg[k].inc)}</td></tr>`).join("");
+  printRep(`<h1>99 Restaurant — Investor Report</h1>
+    <p class="sub">Period: ${monthLabel(MM())} · Generated ${stamp()}</p>
+    <div class="rk"><div>Revenue<b>${ks(cur.inc)}</b></div><div>Gross margin<b>${pct(cur.inc - cur.cogs, cur.inc)}</b></div><div>Net profit<b>${ks(net)}</b></div><div>Net margin<b>${pct(net, cur.inc)}</b></div></div>
+    <h2>Highlights</h2><ul>${bullets}</ul>
+    <h2>6-month trend</h2><img src="${img}" alt="6-month trend">
+    <table><tr><th>Month</th><th class="n">Revenue</th><th class="n">Expenses</th><th class="n">Net</th><th class="n">Net margin</th></tr>${trend}</table>
+    <h2>Monthly P&amp;L — ${monthLabel(MM())}</h2><table>${$("pl").innerHTML}</table>
+    <p class="sub" style="margin-top:1.5rem">Unaudited management accounts. Figures are as entered by restaurant management and have not been reviewed by an independent auditor.</p>`);
+}
+
+$("bStmt").onclick = statement;
+$("bInv").onclick = investor;
+$("bCsv").onclick = exportCsv;
 
 route();
 </script>
