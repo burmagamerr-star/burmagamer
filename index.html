@@ -92,6 +92,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .verdict.win{--v:var(--jade)} .verdict.lose{--v:var(--chili)} .verdict.even,.verdict.none{--v:var(--mute)}
 .verdict .vi{font-size:1.7rem} .verdict b{display:block;font-size:1.05rem;color:var(--v)} .verdict small{display:block;color:var(--mute);font-size:.82rem;line-height:1.5}
 .meter{height:6px;border-radius:99px;background:var(--line);margin-top:.5rem;overflow:hidden} .meter i{display:block;height:100%;background:var(--v);border-radius:99px}
+.otp{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin:.4rem 0}
+.otp i{font-style:normal;display:grid;place-items:center;height:56px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:1.4rem;color:var(--jade);transition:border-color .15s,box-shadow .15s}
+.otp i.on{border-color:var(--jade);box-shadow:0 0 0 3px rgba(16,185,129,.25)}
+.otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:text;border:0;padding:0;font-size:16px}
 /* print reports */
 #rep{display:none}
 #rep h1{font-size:1.7rem;margin:0} #rep h2{font-size:1.1rem;margin:1.2rem 0 .4rem} #rep .sub{color:#555;font-size:.85rem;margin:.2rem 0 1rem}
@@ -118,14 +122,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <section id="vEnroll" class="auth hide"><div class="box">
   <h1>2FA ဖွင့်ပါ</h1><p>Authenticator app (Google Authenticator, Authy…) နဲ့ QR ကို scan ပါ။</p>
   <img id="qr" class="qr" alt="QR code"><div class="secret" id="secret"></div>
-  <label>App ထဲက ကုဒ် ၆ လုံး</label><input id="enCode" inputmode="numeric" maxlength="6">
+  <label>App ထဲက ကုဒ် ၆ လုံး</label><div class="otp"><input id="enCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="2FA code"></div>
   <button class="btn" id="bEnroll">Confirm</button>
   <button class="btn ghost" data-out>Sign out</button>
 </div></section>
 
 <section id="vMfa" class="auth hide"><div class="box">
   <h1>2FA</h1><p>Authenticator app ထဲက ကုဒ် ၆ လုံး ထည့်ပါ။</p>
-  <input id="mfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+  <div class="otp"><input id="mfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="2FA code"></div>
   <button class="btn" id="bMfa">Verify</button>
   <button class="btn ghost" data-out>Sign out</button>
 </div></section>
@@ -243,7 +247,10 @@ const fail = (e) => Swal.fire({icon:"error", title:"Error", text: e.message || S
 
 let role = null, rows = [], catFilter = null, charts = {};
 
-function show(id){ for (const v of ["vLogin","vEnroll","vMfa","vApp"]) $(v).classList.toggle("hide", v !== id); }
+function show(id){
+  for (const v of ["vLogin","vEnroll","vMfa","vApp"]) $(v).classList.toggle("hide", v !== id);
+  const o = $(id).querySelector(".otp input"); if (o) setTimeout(() => o.focus(), 60);
+}
 
 /* ---------- Auth flow ---------- */
 async function route(){
@@ -577,6 +584,23 @@ document.querySelectorAll(".tabbtn").forEach(b => b.onclick = () => showTab(b.da
 
 // ဖောင့်ပြီးမှ chart စာတန်းတွေ ပြန်ဆွဲမယ်
 if (document.fonts) document.fonts.load('16px "Aka10-Light"').then(() => Object.values(charts).forEach(ch => ch.update())).catch(() => {});
+
+// 2FA ကုဒ် ၆ လုံးကို ကွက် ၆ ကွက်နဲ့ ★ ပြမယ်
+document.querySelectorAll(".otp").forEach(box => {
+  const inp = box.querySelector("input");
+  box.insertAdjacentHTML("afterbegin", "<i></i>".repeat(6));
+  const cells = box.querySelectorAll("i");
+  const draw = () => {
+    inp.value = inp.value.replace(/\D/g, "").slice(0, 6);
+    cells.forEach((c, k) => {
+      c.textContent = k < inp.value.length ? "★" : "";
+      c.classList.toggle("on", document.activeElement === inp && k === Math.min(inp.value.length, 5));
+    });
+  };
+  ["input", "focus", "blur"].forEach(ev => inp.addEventListener(ev, draw));
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") box.closest(".box").querySelector(".btn").click(); });
+  draw();
+});
 
 $("bStmt").onclick = statement;
 $("bInv").onclick = investor;
