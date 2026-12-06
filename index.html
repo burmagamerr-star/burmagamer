@@ -86,6 +86,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .tabs{display:flex;gap:.3rem;background:var(--card);padding:.35rem;border-radius:999px;box-shadow:var(--shadow);width:max-content;max-width:100%;overflow-x:auto;margin-bottom:1.2rem}
 .tabbtn{border:0;background:transparent;color:var(--mute);padding:.55rem 1.15rem;border-radius:999px;cursor:pointer;font-weight:600;white-space:nowrap}
 .tabbtn:hover{color:var(--ink)} .tabbtn.on{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(16,185,129,.28)}
+.x.ed:hover{background:rgba(16,185,129,.14)}
+.verdict{display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-radius:16px;margin-bottom:.8rem;background:color-mix(in srgb,var(--v) 14%,transparent);border:1px solid color-mix(in srgb,var(--v) 35%,transparent)}
+.verdict.win{--v:var(--jade)} .verdict.lose{--v:var(--chili)} .verdict.even,.verdict.none{--v:var(--mute)}
+.verdict .vi{font-size:1.7rem} .verdict b{display:block;font-size:1.05rem;color:var(--v)} .verdict small{display:block;color:var(--mute);font-size:.82rem;line-height:1.5}
+.meter{height:6px;border-radius:99px;background:var(--line);margin-top:.5rem;overflow:hidden} .meter i{display:block;height:100%;background:var(--v);border-radius:99px}
 /* print reports */
 #rep{display:none}
 #rep h1{font-size:1.7rem;margin:0} #rep h2{font-size:1.1rem;margin:1.2rem 0 .4rem} #rep .sub{color:#555;font-size:.85rem;margin:.2rem 0 1rem}
@@ -149,6 +154,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       <div class="pipe" id="pipe"></div><div class="legend" id="legend"></div></div>
     <div class="card"><h2>နေ့စဉ် ဝင်ငွေ / ထွက်ငွေ</h2><div class="chart"><canvas id="cDaily"></canvas></div></div>
     <div class="card"><h2>ထွက်ငွေ အမျိုးအစား (နှိပ်ပြီး filter)</h2><div class="chart"><canvas id="cPie"></canvas></div></div>
+
+    <div class="card"><h2>အမြတ် / အရှုံး ရလဒ်</h2>
+      <div id="verdict" class="verdict none"></div>
+      <div class="chart" style="height:240px"><canvas id="cNet"></canvas></div>
+    </div>
     </div>
   </section>
 
@@ -365,6 +375,28 @@ function render(y, m){
     options:{maintainAspectRatio:false, cutout:"55%", plugins:{legend:{position:"bottom"}, tooltip:{callbacks:{label:c=>c.label+": "+ks(c.parsed)}}},
       onClick:(e, els, ch) => { if (els.length) setFilter(ch.data.labels[els[0].index]); }}});
 
+  // အမြတ် / အရှုံး verdict + doughnut
+  const none = !rows.length, win = net > 0, lose = net < 0;
+  const cov = exp > 0 ? Math.round(inc / exp * 100) : (inc > 0 ? 100 : 0);
+  $("verdict").className = "verdict " + (none ? "none" : win ? "win" : lose ? "lose" : "even");
+  $("verdict").innerHTML = none ? `<span class="vi">⚪</span><div><b>ဒေတာ မရှိသေးပါ</b><small>ဒီလအတွက် ဝင်ငွေ/ထွက်ငွေ ထည့်ပြီးမှ ပြပါမယ်။</small></div>` :
+    `<span class="vi">${win ? "🟢" : lose ? "🔴" : "⚪"}</span><div><b>${win ? "အမြတ်ရနေပါတယ်" : lose ? "အရှုံးဖြစ်နေပါတယ်" : "အမြတ်၊ အရှုံး မရှိပါ (break-even)"}</b>
+      <small>${ks(inc)} − ${ks(exp)} = <b style="display:inline;font-size:inherit">${ks(net)}</b></small>
+      <small>ဝင်ငွေက ထွက်ငွေရဲ့ ${cov}% ကို ဖုံးထားပါတယ်${lose ? " · ဆက်မရှုံးဖို့ ဝင်ငွေ ထပ် " + ks(-net) + " လိုပါတယ်" : ""}</small>
+      <div class="meter"><i style="width:${Math.min(100, cov)}%"></i></div></div>`;
+  const vcol = none ? "#94a3b8" : win ? "#10b981" : lose ? "#ef4444" : "#94a3b8";
+  const centerText = {id:"centerText", afterDraw(c){
+    const o = c.options.plugins.centerText, a = c.chartArea, x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2, ctx = c.ctx;
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = o.color;
+    ctx.font = '600 14px "Inter","Noto Sans Myanmar",sans-serif'; ctx.fillText(o.l1, x, y - 12);
+    ctx.font = '800 20px "Inter","Noto Sans Myanmar",sans-serif'; ctx.fillText(o.l2, x, y + 11); ctx.restore();
+  }};
+  draw("cNet", {type:"doughnut", plugins:[centerText],
+    data:{labels: none ? ["—"] : ["ဝင်ငွေ", "ထွက်ငွေ"], datasets:[{data: none ? [1] : [inc, exp], backgroundColor: none ? ["#94a3b8"] : ["#10b981", "#ef4444"], borderWidth:0, hoverOffset:6}]},
+    options:{maintainAspectRatio:false, cutout:"68%", plugins:{
+      centerText:{color:vcol, l1: none ? "—" : win ? "အမြတ်" : lose ? "အရှုံး" : "မြတ်/ရှုံး မရှိ", l2: none ? "" : ks(Math.abs(net))},
+      legend:{position:"bottom"}, tooltip:{enabled: !none, callbacks:{label:c => c.label + ": " + ks(c.parsed)}}}}});
+
   // P&L statement
   const ig = group(rows,"income");
   const line = (a, cls) => Object.entries(a).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="n ${cls}">${ks(v)}</td></tr>`).join("");
@@ -377,10 +409,10 @@ function render(y, m){
     Object.keys(byG).filter(g => g !== COGS_KEY).map(gSec).join("") +
     `<tr><th>${net>=0?"Net profit":"Net loss"}</th><th class="n ${net>=0?"inc":"exp"}">${ks(net)}</th></tr>`;
 
-  $("recent").innerHTML = `<tr><th>Date</th><th>Category</th><th class="n">Amount</th></tr>` + (rows.length
+  $("recent").innerHTML = `<tr><th>Date</th><th>Category</th><th class="n">Amount</th>${role==="admin"?"<th></th>":""}</tr>` + (rows.length
     ? rows.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 8)
-        .map(r => `<tr><td>${r.entry_date}</td><td class="${r.type==="income"?"inc":"exp"}">${esc(r.category)}</td><td class="n">${ks(r.amount)}</td></tr>`).join("")
-    : `<tr><td colspan="3">ဒီလအတွက် မှတ်တမ်း မရှိသေးပါ။</td></tr>`);
+        .map(r => `<tr><td>${r.entry_date}</td><td class="${r.type==="income"?"inc":"exp"}">${esc(r.category)}</td><td class="n">${ks(r.amount)}</td>${role==="admin"?`<td><button class="x ed" aria-label="Edit" onclick="edit(${r.id})">✏️</button></td>`:""}</tr>`).join("")
+    : `<tr><td colspan="4">ဒီလအတွက် မှတ်တမ်း မရှိသေးပါ။</td></tr>`);
   renderTable();
 }
 
@@ -391,7 +423,7 @@ function renderTable(){
   $("chip").onclick = () => setFilter(null);
   $("tbl").innerHTML = `<tr><th>Date</th><th>Type</th><th>Category</th><th>Ref no.</th><th>Note</th><th class="n">Amount</th>${role==="admin"?"<th></th>":""}</tr>` +
     (list.length ? list.map(r => `<tr><td>${r.entry_date}</td><td class="${r.type==="income"?"inc":"exp"}">${r.type==="income"?"ဝင်ငွေ":"ထွက်ငွေ"}</td><td>${esc(r.category)}</td><td>${esc(r.ref_no)}</td><td>${esc(r.note)}</td>
-      <td class="n">${ks(r.amount)}</td>${role==="admin"?`<td><button class="x" aria-label="Delete" onclick="del(${r.id})">🗑</button></td>`:""}</tr>`).join("")
+      <td class="n">${ks(r.amount)}</td>${role==="admin"?`<td style="white-space:nowrap"><button class="x ed" aria-label="Edit" onclick="edit(${r.id})">✏️</button><button class="x" aria-label="Delete" onclick="del(${r.id})">🗑</button></td>`:""}</tr>`).join("")
       : `<tr><td colspan="6">ဒီလအတွက် မှတ်တမ်း မရှိသေးပါ။ အပေါ်က form မှာ ထည့်ပါ။</td></tr>`);
 }
 function setFilter(c){ catFilter = catFilter === c ? null : c; renderTable(); if (catFilter) { showTab("detail"); $("tbl").scrollIntoView({behavior:"smooth"}); } }
@@ -408,6 +440,34 @@ $("bAdd").onclick = async () => {
   if (error) return fail(error);
   $("fAmt").value = ""; $("fNote").value = ""; $("fRef").value = "";
   toast("success", "သိမ်းပြီးပါပြီ"); load();
+};
+window.edit = async id => {
+  const r = rows.find(x => x.id === id); if (!r) return;
+  const lbl = t => `<label style="display:block;font-size:.8rem;font-weight:600;margin:.8rem 0 .25rem;text-align:left">${t}</label>`;
+  const opts = (G, tag) => Object.entries(G).map(([g, list]) =>
+    `<optgroup label="${tag} ${esc(g)}">${list.map(c => `<option${c === r.category ? " selected" : ""}>${esc(c)}</option>`).join("")}</optgroup>`).join("");
+  const legacy = (CATS.income.includes(r.category) || CATS.expense.includes(r.category)) ? "" : `<option selected>${esc(r.category)}</option>`;
+  const { value: v } = await Swal.fire({
+    title: "မှတ်တမ်း ပြင်မယ်", showCancelButton: true, confirmButtonText: "Save", confirmButtonColor: "#059669", focusConfirm: false,
+    html: lbl("Date") + `<input id="eDate" type="date" class="swal2-input" style="margin:0;width:100%" value="${esc(r.entry_date)}">` +
+          lbl("Category") + `<select id="eCat" class="swal2-select" style="margin:0;width:100%;max-width:100%">${legacy}${opts(INCOME_GROUPS, "💰")}${opts(EXP_GROUPS, "🧾")}</select>` +
+          lbl("Amount (฿)") + `<input id="eAmt" type="number" min="1" class="swal2-input" style="margin:0;width:100%" value="${Number(r.amount)}">` +
+          lbl("Voucher / Invoice no.") + `<input id="eRef" class="swal2-input" style="margin:0;width:100%" value="${esc(r.ref_no)}">` +
+          lbl("Note") + `<input id="eNote" class="swal2-input" style="margin:0;width:100%" value="${esc(r.note)}">`,
+    preConfirm: () => {
+      const cat = document.getElementById("eCat").value, amt = Number(document.getElementById("eAmt").value), date = document.getElementById("eDate").value;
+      if (!date || !(amt > 0)) { Swal.showValidationMessage("Date နဲ့ Amount ကို စစ်ပါ"); return false; }
+      return { entry_date: date, category: cat, amount: amt,
+        type: CATS.income.includes(cat) ? "income" : CATS.expense.includes(cat) ? "expense" : r.type,
+        ref_no: document.getElementById("eRef").value.trim() || null, note: document.getElementById("eNote").value.trim() || null };
+    }
+  });
+  if (!v) return;
+  if (v.entry_date === r.entry_date && v.category === r.category && v.amount === Number(r.amount) && v.ref_no === (r.ref_no || null) && v.note === (r.note || null))
+    return toast("info", "ပြောင်းလဲမှု မရှိပါ");
+  const { error } = await sb.from("entries").update(v).eq("id", id);
+  if (error) return fail(error);
+  toast("success", "ပြင်ပြီးပါပြီ"); load();
 };
 window.del = async id => {
   const ok = await Swal.fire({icon:"warning", title:"ဖျက်မလား?", text:"ပြန်ယူလို့ မရပါ။", showCancelButton:true, confirmButtonText:"Delete", confirmButtonColor:"#c8372d"});
